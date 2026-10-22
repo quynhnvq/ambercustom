@@ -52,11 +52,64 @@
       assign is_managed_option = true
     endif
 
-    assign keep_out_of_stock = false
-    if is_managed_option
-      if value_name_downcase contains 'out of stock' or value_name_downcase contains 'outofstock'
-        assign keep_out_of_stock = true
+    # Chỉ coi là "hết hàng" khi tên có chữ Out of stock VÀ tồn kho thực tế = 0.
+    # Tồn kho được tính theo biến thể khớp với giá trị này + các option khác đang được chọn.
+    assign name_has_out_of_stock_text = false
+    if value_name_downcase contains 'out of stock' or value_name_downcase contains 'outofstock'
+      assign name_has_out_of_stock_text = true
+    endif
+
+    assign is_zero_stock = false
+    if name_has_out_of_stock_text
+      assign current_value_string = value | append: ''
+      assign has_stock_variant = false
+      assign matched_variant_count = 0
+
+      for stock_variant in product.variants
+        assign stock_variant_matches = true
+
+        for stock_variant_option in stock_variant.options
+          assign stock_option_position = forloop.index
+
+          if stock_option_position == option.position
+            if stock_variant_option != current_value_string
+              assign stock_variant_matches = false
+            endif
+          else
+            for other_option in product.options_with_values
+              if other_option.position == stock_option_position
+                assign other_selected_string = other_option.selected_value | append: ''
+                if other_selected_string != blank and stock_variant_option != other_selected_string
+                  assign stock_variant_matches = false
+                endif
+              endif
+            endfor
+          endif
+        endfor
+
+        if stock_variant_matches
+          assign matched_variant_count = matched_variant_count | plus: 1
+          if stock_variant.inventory_quantity > 0
+            assign has_stock_variant = true
+          elsif stock_variant.inventory_management == blank and stock_variant.available
+            # Không theo dõi tồn kho nhưng vẫn bán được -> không phải hết hàng
+            assign has_stock_variant = true
+          endif
+        endif
+      endfor
+
+      if matched_variant_count > 0
+        unless has_stock_variant
+          assign is_zero_stock = true
+        endunless
+      elsif option_disabled
+        assign is_zero_stock = true
       endif
+    endif
+
+    assign keep_out_of_stock = false
+    if is_managed_option and is_zero_stock
+      assign keep_out_of_stock = true
     endif
 
     assign mark_unavailable = false
@@ -117,7 +170,10 @@
     endif
 
     if out_of_stock_phrase != blank
-      assign is_out_of_stock = true
+      # Luôn bỏ chữ "Out of stock" khỏi tên hiển thị, nhưng chỉ hiện badge khi tồn kho = 0
+      if is_zero_stock
+        assign is_out_of_stock = true
+      endif
       assign value_string = display_value | append: ''
       assign out_of_stock_prefix = out_of_stock_source | split: out_of_stock_phrase | first
       assign out_of_stock_prefix_size = out_of_stock_prefix | size

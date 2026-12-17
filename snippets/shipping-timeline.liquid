@@ -1,0 +1,260 @@
+{% comment %}
+  Shipping & Returns timeline (editable from Theme editor).
+  Accepts:
+  - block: {Object} section block with day-offset and content settings
+{% endcomment %}
+
+{%- liquid
+  assign seconds_per_day = 86400
+  assign today_sec = 'now' | date: '%s' | plus: 0
+
+  assign ship_start_days = block.settings.ship_start_days | default: 2
+  assign ship_end_days = block.settings.ship_end_days | default: 4
+  assign delivered_start_days = block.settings.delivered_start_days | default: 8
+  assign delivered_end_days = block.settings.delivered_end_days | default: 11
+
+  assign order_date_formatted = 'now' | date: '%b %d'
+
+  assign ship_start_sec = ship_start_days | times: seconds_per_day | plus: today_sec
+  assign ship_start_formatted = ship_start_sec | date: '%b %d'
+  assign ship_end_sec = ship_end_days | times: seconds_per_day | plus: today_sec
+  assign ship_end_day_formatted = ship_end_sec | date: '%d'
+
+  assign delivered_start_sec = delivered_start_days | times: seconds_per_day | plus: today_sec
+  assign delivered_start_formatted = delivered_start_sec | date: '%b %d'
+  assign delivered_end_sec = delivered_end_days | times: seconds_per_day | plus: today_sec
+  assign delivered_end_day_formatted = delivered_end_sec | date: '%d'
+
+  assign accent_color = block.settings.accent_color | default: '#F1641E'
+  assign heading = block.settings.heading | default: 'Shipping & Returns'
+  assign ordered_label = block.settings.ordered_label | default: 'Order placed'
+  assign ships_label = block.settings.ships_label | default: 'Order ships'
+  assign delivered_label = block.settings.delivered_label | default: 'Delivered!'
+-%}
+
+<style>
+  #ShippingTimeline-{{ block.id }} .collapsible-row {
+    border-bottom: 1px solid #e2e2e2;
+    border-top: 1px solid #e2e2e2;
+    margin-bottom: 10px;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row .summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row .summary::-webkit-details-marker {
+    display: none;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row .summary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 0;
+    font-size: 15px;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row .summary-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: bold;
+    color: #333;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row .icon-chevron {
+    transition: transform 0.3s ease;
+    color: #666;
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row[open] .icon-chevron {
+    transform: rotate(180deg);
+  }
+  #ShippingTimeline-{{ block.id }} .collapsible-row--shipping-timeline .collapsible-row-content {
+    padding-top: 10px;
+    padding-bottom: 20px;
+    color: #666;
+    font-size: 15px;
+    line-height: 1.6;
+    background-color: transparent;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-timeline {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 20px;
+    padding: 0 10px;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    position: relative;
+    flex: 1;
+    min-width: 80px;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-icon-wrap {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: {{ accent_color }};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    z-index: 1;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-icon-wrap svg {
+    width: 30px;
+    height: 30px;
+    fill: #fff;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-step::after {
+    content: '';
+    position: absolute;
+    top: 25px;
+    left: 50%;
+    width: 100%;
+    height: 2px;
+    background-color: #e5e7eb;
+    z-index: 0;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-step:last-child::after {
+    display: none;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-info {
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #666;
+  }
+  #ShippingTimeline-{{ block.id }} .timeline-info strong {
+    color: #333;
+    font-weight: 700;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content {
+    color: #666;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content a {
+    color: #0076bd;
+    text-decoration: none;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content a:hover {
+    text-decoration: underline;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content ul {
+    padding-left: 20px;
+    margin: 0;
+    list-style: disc;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content li {
+    margin-bottom: 10px;
+  }
+  #ShippingTimeline-{{ block.id }} .shipping-policy-content strong {
+    color: #333;
+  }
+</style>
+
+<div id="ShippingTimeline-{{ block.id }}" {{ block.shopify_attributes }}>
+  <details
+    class="collapsible-row collapsible-row--shipping-timeline"
+    {% if block.settings.open_by_default %}
+      open
+    {% endif %}
+  >
+    <summary class="summary">
+      <div class="summary-header">
+        <span class="summary-content">
+          <svg
+            class="icon icon-truck"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="1" y="3" width="15" height="13"></rect>
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+          <span>{{ heading | escape }}</span>
+        </span>
+        <svg
+          class="icon icon-chevron"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
+
+      <div class="shipping-timeline">
+        <div class="timeline-step timeline-step--ordered">
+          <div class="timeline-icon-wrap">
+            <svg
+              fill="#fff"
+              class="svg__icon"
+              focusable="false"
+              viewBox="0 0 1024 1024"
+              aria-hidden="true"
+            >
+              <path d="M680.8 309.6H343.2v-33.8c0-2.8 0-5.6 0.2-8.2 0.2-2.8 0.4-5.6 0.6-8.2 0.2-2.8 0.6-5.4 1-8.2 0.4-2.8 0.8-5.4 1.4-8.2s1.2-5.4 1.8-8c0.6-2.6 1.4-5.4 2.2-8 0.8-2.6 1.6-5.2 2.6-7.8l3-7.8c1-2.6 2.2-5 3.4-7.6 1.2-2.4 2.4-5 3.8-7.4 1.4-2.4 2.6-4.8 4-7.2 1.4-2.4 2.8-4.8 4.4-7 1.6-2.2 3.2-4.6 4.8-6.8 1.6-2.2 3.4-4.4 5-6.6 1.8-2.2 3.6-4.2 5.4-6.2 1.8-2 3.8-4 5.8-6s4-3.8 6-5.8 4.2-3.6 6.2-5.4c2.2-1.8 4.4-3.4 6.6-5 2.2-1.6 4.4-3.2 6.8-4.8 2.2-1.6 4.6-3 7-4.4s4.8-2.8 7.2-4c2.4-1.4 5-2.6 7.4-3.8 2.4-1.2 5-2.2 7.6-3.4s5.2-2 7.8-3c2.6-1 5.2-1.8 7.8-2.6 2.6-0.8 5.4-1.6 8-2.2 2.6-0.6 5.4-1.2 8-1.8 2.8-0.6 5.4-1 8.2-1.4 2.8-0.4 5.4-0.8 8.2-1 2.8-0.2 5.6-0.4 8.2-0.6 2.8-0.2 5.6-0.2 8.2-0.2 2.8 0 5.6 0 8.2 0.2 2.8 0.2 5.6 0.4 8.2 0.6 2.8 0.2 5.4 0.6 8.2 1 2.8 0.4 5.4 0.8 8.2 1.4 2.8 0.6 5.4 1.2 8 1.8 2.6 0.6 5.4 1.4 8 2.2 2.6 0.8 5.2 1.6 7.8 2.6l7.8 3c2.6 1 5 2.2 7.6 3.4 2.4 1.2 5 2.4 7.4 3.8 2.4 1.4 4.8 2.6 7.2 4 2.4 1.4 4.8 2.8 7 4.4 2.2 1.6 4.6 3.2 6.8 4.8 2.2 1.6 4.4 3.4 6.6 5 2.2 1.8 4.2 3.6 6.2 5.4 2 1.8 4 3.8 6 5.8s3.8 4 5.8 6c1.8 2 3.6 4.2 5.4 6.2 1.8 2.2 3.4 4.4 5 6.6 1.6 2.2 3.2 4.4 4.8 6.8 1.6 2.2 3 4.6 4.4 7s2.8 4.8 4 7.2 2.6 5 3.8 7.4c1.2 2.4 2.2 5 3.4 7.6l3 7.8c1 2.6 1.8 5.2 2.6 7.8 0.8 2.6 1.6 5.4 2.2 8 0.6 2.6 1.2 5.4 1.8 8s1 5.4 1.4 8.2c0.4 2.8 0.8 5.4 1 8.2s0.4 5.6 0.6 8.2c0.2 2.8 0.2 5.6 0.2 8.2v33.8zM673.4 550l-189 236.2c-1.6 2-3.2 3.6-5.2 5.2s-4 2.8-6.2 4c-2.2 1-4.6 2-7 2.6-2.4 0.6-4.8 0.8-7.4 1h-0.6c-2.4 0-4.8-0.2-7.2-0.8-2.4-0.6-4.6-1.2-6.8-2.4-2.2-1-4.2-2.2-6.2-3.8-2-1.4-3.8-3.2-5.2-5l-81-94.6c-0.8-0.8-1.4-1.8-2-2.6-0.6-1-1.2-1.8-1.8-2.8-0.6-1-1-2-1.4-3l-1.2-3c-0.4-1-0.6-2.2-0.8-3.2-0.2-1-0.4-2.2-0.6-3.2-0.2-1-0.2-2.2-0.2-3.4v-3.4c0-1.2 0.2-2.2 0.4-3.2s0.4-2.2 0.8-3.2c0.2-1 0.6-2.2 1-3.2s0.8-2 1.4-3c0.6-1 1-2 1.6-2.8 0.6-1 1.2-1.8 2-2.8 0.6-0.8 1.4-1.8 2.2-2.4 0.8-0.8 1.6-1.6 2.4-2.2 0.8-0.8 1.8-1.4 2.6-2s1.8-1.2 2.8-1.8c1-0.6 2-1 3-1.4l3-1.2c1-0.4 2.2-0.6 3.2-0.8 1-0.2 2.2-0.4 3.2-0.6 1-0.2 2.2-0.2 3.4-0.2h3.4c1.2 0 2.2 0.2 3.2 0.4s2.2 0.4 3.2 0.8c1 0.2 2.2 0.6 3.2 1s2 0.8 3 1.4c1 0.6 2 1 2.8 1.6 1 0.6 1.8 1.2 2.6 2 0.8 0.6 1.8 1.4 2.4 2.2 0.8 0.8 1.6 1.6 2.2 2.4l54.6 63.6L620.6 508c0.6-0.8 1.4-1.6 2.2-2.4s1.6-1.6 2.4-2.2c0.8-0.8 1.8-1.4 2.6-2 1-0.6 1.8-1.2 2.8-1.8 1-0.6 2-1 3-1.4 1-0.4 2-0.8 3.2-1.2 1-0.4 2.2-0.6 3.2-0.8 1-0.2 2.2-0.4 3.2-0.6 1-0.2 2.2-0.2 3.4-0.2 1.2 0 2.2 0 3.4 0.2 1.2 0 2.2 0.2 3.2 0.4s2.2 0.4 3.2 0.8 2.2 0.6 3.2 1 2 0.8 3 1.4c1 0.6 2 1 2.8 1.6 1 0.6 1.8 1.2 2.6 2 0.8 0.6 1.6 1.4 2.4 2.2 0.8 0.8 1.6 1.6 2.2 2.4 0.8 0.8 1.4 1.8 2 2.6 0.6 1 1.2 1.8 1.8 2.8 0.6 1 1 2 1.4 3 0.4 1 0.8 2 1.2 3.2 0.4 1 0.6 2.2 0.8 3.2 0.2 1 0.4 2.2 0.6 3.2 0.2 1 0.2 2.2 0.2 3.4 0 1.2 0 2.2-0.2 3.4 0 1.2-0.2 2.2-0.4 3.2s-0.4 2.2-0.8 3.2-0.6 2.2-1 3.2-0.8 2-1.4 3c-0.6 1-1 2-1.6 2.8-0.4 0.6-1.2 1.6-1.8 2.4z m257.6-220.6c-3.2-3.2-6.6-6-10.2-8.4s-7.6-4.6-11.6-6.2c-4.2-1.8-8.4-3-12.6-3.8-4.4-0.8-8.8-1.2-13.2-1.2h-135V276c0-3.8 0-7.8-0.2-11.6s-0.4-7.8-0.8-11.6-0.8-7.6-1.4-11.6c-0.6-3.8-1.2-7.6-2-11.4-0.8-3.8-1.6-7.6-2.6-11.4-1-3.8-2-7.4-3-11.2-1.2-3.6-2.4-7.4-3.6-11-1.4-3.6-2.6-7.2-4.2-10.8-1.4-3.6-3-7.2-4.6-10.6s-3.4-7-5.2-10.4-3.8-6.8-5.8-10c-2-3.4-4-6.6-6.2-9.8-2.2-3.2-4.4-6.4-6.6-9.4-2.4-3.2-4.6-6.2-7.2-9.2s-5-6-7.6-8.8c-2.6-2.8-5.2-5.6-8-8.4-2.8-2.8-5.6-5.4-8.4-8-2.8-2.6-5.8-5.2-8.8-7.6-3-2.4-6-4.8-9.2-7.2-3.2-2.4-6.2-4.6-9.4-6.6-3.2-2.2-6.4-4.2-9.8-6.2-3.4-2-6.6-3.8-10-5.8-3.4-1.8-6.8-3.6-10.4-5.2-3.4-1.6-7-3.2-10.6-4.6l-10.8-4.2c-3.6-1.4-7.4-2.6-11-3.6-3.6-1.2-7.4-2.2-11.2-3s-7.6-1.8-11.4-2.6c-3.8-0.8-7.6-1.4-11.4-2-3.8-0.6-7.6-1-11.6-1.4-3.8-0.4-7.8-0.6-11.6-0.8s-7.8-0.2-11.6-0.2-7.8 0-11.6 0.2-7.8 0.4-11.6 0.8-7.6 0.8-11.6 1.4c-3.8 0.6-7.6 1.2-11.4 2s-7.6 1.6-11.4 2.6-7.4 2-11.2 3c-3.6 1.2-7.4 2.4-11 3.6-3.6 1.4-7.2 2.6-10.8 4.2s-7.2 3-10.6 4.6c-3.4 1.6-7 3.4-10.4 5.2s-6.8 3.8-10 5.8c-3.4 2-6.6 4-9.8 6.2-3.2 2.2-6.4 4.4-9.4 6.6s-6.2 4.6-9.2 7.2c-3 2.4-6 5-8.8 7.6-2.8 2.6-5.6 5.2-8.4 8-2.8 2.8-5.4 5.6-8 8.4-2.6 2.8-5.2 5.8-7.6 8.8-2.4 3-4.8 6-7.2 9.2-2.4 3.2-4.6 6.2-6.6 9.4s-4.2 6.4-6.2 9.8c-2 3.4-3.8 6.6-5.8 10-1.8 3.4-3.6 6.8-5.2 10.4-1.6 3.4-3.2 7-4.6 10.6l-4.2 10.8c-1.4 3.6-2.6 7.4-3.6 11-1.2 3.6-2.2 7.4-3 11.2-1 3.8-1.8 7.6-2.6 11.4-0.8 3.8-1.4 7.6-2 11.4-0.6 3.8-1 7.6-1.4 11.6-0.4 3.8-0.6 7.8-0.8 11.6-0.2 3.8-0.2 7.8-0.2 11.6v33.8H140.8c-2.2 0-4.4 0.2-6.6 0.4-2.2 0.2-4.4 0.6-6.6 1-2.2 0.4-4.4 1-6.4 1.6-2.2 0.6-4.2 1.4-6.2 2.2-2 0.8-4 1.8-6 2.8s-3.8 2.2-5.6 3.4c-1.8 1.2-3.6 2.6-5.4 4a52.438 52.438 0 0 0-9.4 9.4c-1.4 1.8-2.8 3.4-4 5.4-1.2 1.8-2.4 3.8-3.4 5.6s-2 4-2.8 6c-0.8 2-1.6 4.2-2.2 6.2-0.6 2.2-1.2 4.2-1.6 6.4-0.4 2.2-0.8 4.4-1 6.6-0.2 2.2-0.4 4.4-0.4 6.6v455.6c0 82.2 69.6 151.8 151.8 151.8h573.8c9.8 0 19.6-1 29.2-2.8s19-4.6 28.2-8.4c9.2-3.8 17.8-8.2 26-13.6s15.8-11.6 23-18.4c3.6-3.4 7-7 10.2-10.8 3.2-3.8 6.2-7.6 9-11.8 2.8-4 5.4-8.2 7.8-12.6 2.4-4.4 4.6-8.8 6.6-13.2 2-4.6 3.6-9.2 5.2-13.8 1.4-4.8 2.8-9.4 3.8-14.4 1-4.8 1.8-9.8 2.2-14.6 0.6-5 0.8-9.8 0.8-14.8V377c0-4.4-0.4-8.8-1.2-13.2-0.8-4.4-2.2-8.6-3.8-12.6s-3.8-8-6.2-11.6c-2.6-3.8-5.4-7.2-8.6-10.2z"></path>
+            </svg>
+          </div>
+          <div class="timeline-info">
+            <strong>{{ order_date_formatted }}</strong>
+            {{ ordered_label | escape }}
+          </div>
+        </div>
+
+        <div class="timeline-step timeline-step--ships">
+          <div class="timeline-icon-wrap">
+            <svg
+              fill="#fff"
+              class="svg__icon"
+              focusable="false"
+              viewBox="0 0 1024 1024"
+              aria-hidden="true"
+            >
+              <path d="M937 644.6h-22.4V493.5c0-17.8-7.1-34.8-19.7-47.4L755.1 306.3c-12.6-12.6-29.7-19.7-47.4-19.7H646v-67.1c0-37.1-30.1-67.1-67.1-67.1h-358c-37.1 0-67.1 30.1-67.1 67.1v67.1H75.4c-6.2 0-11.2 5-11.2 11.2v22.4c0 6.2 5 11.2 11.2 11.2h380.4c6.2 0 11.2 5 11.2 11.2V365c0 6.2-5 11.2-11.2 11.2H120.2c-6.2 0-11.2 5-11.2 11.2v22.4c0 6.2 5 11.2 11.2 11.2h290.9c6.2 0 11.2 5 11.2 11.2v22.4c0 6.2-5 11.2-11.2 11.2H75.4c-6.2 0-11.2 5-11.2 11.2v22.4c0 6.2 5 11.2 11.2 11.2h290.9c6.2 0 11.2 5 11.2 11.2v22.4c0 6.2-5 11.2-11.2 11.2H153.7v179c0 74.1 60.1 134.3 134.3 134.3s134.3-60.1 134.3-134.3h179c0 74.1 60.1 134.3 134.3 134.3s134.3-60.1 134.3-134.3H937c12.3 0 22.4-10.1 22.4-22.4v-45c-0.1-12.3-10.1-22.4-22.4-22.4zM288 801.3c-37.1 0-67.1-30.1-67.1-67.1 0-37.1 30.1-67.1 67.1-67.1s67.1 30.1 67.1 67.1c0 37-30 67.1-67.1 67.1z m447.6 0c-37.1 0-67.1-30.1-67.1-67.1 0-37.1 30.1-67.1 67.1-67.1s67.1 30.1 67.1 67.1c0 37-30.1 67.1-67.1 67.1z m111.8-290.9H646V353.7h61.7l139.7 139.7v17z"></path>
+            </svg>
+          </div>
+          <div class="timeline-info">
+            <strong>{{ ship_start_formatted }} - {{ ship_end_day_formatted }}</strong>
+            {{ ships_label | escape }}
+          </div>
+        </div>
+
+        <div class="timeline-step timeline-step--delivered">
+          <div class="timeline-icon-wrap">
+            <svg class="icon icon-map-pin-fill" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+            </svg>
+          </div>
+          <div class="timeline-info">
+            <strong>{{ delivered_start_formatted }} - {{ delivered_end_day_formatted }}</strong>
+            {{ delivered_label | escape }}
+          </div>
+        </div>
+      </div>
+    </summary>
+
+    {%- if block.settings.policy_content != blank -%}
+      <div class="collapsible-row-content shipping-policy-content rte">
+        {{ block.settings.policy_content }}
+      </div>
+    {%- endif -%}
+  </details>
+</div>

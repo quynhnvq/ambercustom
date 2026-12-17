@@ -283,6 +283,8 @@
                 </div>
               {%- when 'gift_box_addon' -%}
                 {% render 'gift-box-addon', block: block, product: product, section: section %}
+              {%- when 'shipping_timeline' -%}
+                {% render 'shipping-timeline', block: block %}
               {%- when 'quantity_selector' -%}
                 <div
                   id="Quantity-Form-{{ section.id }}"
@@ -975,6 +977,108 @@
           "id": "default_checked",
           "label": "Checked by default",
           "default": true
+        }
+      ]
+    },
+    {
+      "type": "shipping_timeline",
+      "name": "Shipping & Returns",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Shipping & Returns"
+        },
+        {
+          "type": "checkbox",
+          "id": "open_by_default",
+          "label": "Open by default",
+          "default": false
+        },
+        {
+          "type": "header",
+          "content": "Timeline (days from today)"
+        },
+        {
+          "type": "range",
+          "id": "ship_start_days",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "d",
+          "label": "Order ships — start",
+          "default": 2,
+          "info": "Number of days after order placed when shipping can begin."
+        },
+        {
+          "type": "range",
+          "id": "ship_end_days",
+          "min": 0,
+          "max": 30,
+          "step": 1,
+          "unit": "d",
+          "label": "Order ships — end",
+          "default": 4
+        },
+        {
+          "type": "range",
+          "id": "delivered_start_days",
+          "min": 0,
+          "max": 45,
+          "step": 1,
+          "unit": "d",
+          "label": "Delivered — start",
+          "default": 8
+        },
+        {
+          "type": "range",
+          "id": "delivered_end_days",
+          "min": 0,
+          "max": 45,
+          "step": 1,
+          "unit": "d",
+          "label": "Delivered — end",
+          "default": 11
+        },
+        {
+          "type": "header",
+          "content": "Timeline labels"
+        },
+        {
+          "type": "text",
+          "id": "ordered_label",
+          "label": "Ordered label",
+          "default": "Order placed"
+        },
+        {
+          "type": "text",
+          "id": "ships_label",
+          "label": "Ships label",
+          "default": "Order ships"
+        },
+        {
+          "type": "text",
+          "id": "delivered_label",
+          "label": "Delivered label",
+          "default": "Delivered!"
+        },
+        {
+          "type": "color",
+          "id": "accent_color",
+          "label": "Icon background color",
+          "default": "#F1641E"
+        },
+        {
+          "type": "header",
+          "content": "Policy details"
+        },
+        {
+          "type": "richtext",
+          "id": "policy_content",
+          "label": "Policy content",
+          "default": "<ul><li>Orders can be cancelled or modified within <strong>2 hours</strong> after being placed.</li><li><strong>Canvas/ Poster/ Metal Sign:</strong> These packages cannot be delivered to a <strong>PO box</strong>.</li><li><strong>International orders:</strong> It may take additional days if orders have to go through customs. We have no influence on the customs process and apologize for any inconvenience due to delivery delays resulting from this</li><li>For more detailed information and instructions, please visit our <a href=\"/policies/refund-policy\">Replacement & Refund</a> Policy.</li><li>Learn more about Shipping Policy <a href=\"/policies/shipping-policy\">here</a>.</li></ul>"
         }
       ]
     },
